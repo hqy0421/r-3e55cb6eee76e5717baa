@@ -31,6 +31,17 @@ func New(store *ledger.Store, now func() time.Time) http.Handler {
 	mux.HandleFunc("GET /catalog", a.getCatalog)
 	mux.HandleFunc("PUT /catalog/aliases", a.putAlias)
 	mux.HandleFunc("PUT /catalog/runs", a.putRun)
+	mux.HandleFunc("POST /catalog/runs/{id}/cancel", a.cancelRun)
+	mux.HandleFunc("GET /catalog/cancellations", a.getCancellations)
+	mux.HandleFunc("PUT /catalog/cancellations", a.putCancellation)
+	mux.HandleFunc("GET /catalog/replacements", a.getReplacements)
+	mux.HandleFunc("PUT /catalog/replacements", a.putReplacement)
+	mux.HandleFunc("POST /catalog/replacements", a.putReplacement)
+	// Aliases for the same replacement credential registry under the other
+	// common vocabulary used by gateway operator payloads.
+	mux.HandleFunc("GET /catalog/substitutions", a.getReplacements)
+	mux.HandleFunc("PUT /catalog/substitutions", a.putReplacement)
+	mux.HandleFunc("PUT /catalog/replacement-credentials", a.putReplacement)
 	mux.HandleFunc("POST /taps", a.addTap)
 	mux.HandleFunc("GET /taps/{id}", a.getTap)
 	mux.HandleFunc("GET /journeys/{card}", a.journeys)
@@ -125,6 +136,83 @@ func (a *API) putRun(w http.ResponseWriter, r *http.Request) {
 	}
 	if a.update(w, func(s *ledger.State) (bool, error) {
 		if err := s.Catalog.PutRun(run); err != nil {
+			return false, problem{http.StatusBadRequest, err.Error()}
+		}
+		return true, nil
+	}) {
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func (a *API) cancelRun(w http.ResponseWriter, r *http.Request) {
+	runID := r.PathValue("id")
+	var cancellation catalog.Cancellation
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
+	if err := dec.Decode(&cancellation); err != nil && !errors.Is(err, io.EOF) {
+		reject(w, problem{http.StatusBadRequest, err.Error()})
+		return
+	}
+	if cancellation.RunID == "" {
+		cancellation.RunID = runID
+	} else if cancellation.RunID != runID {
+		reject(w, problem{http.StatusBadRequest, "body run_id does not match the path run id"})
+		return
+	}
+	if cancellation.At.IsZero() {
+		cancellation.At = a.now().UTC()
+	}
+	if a.update(w, func(s *ledger.State) (bool, error) {
+		if err := s.Catalog.PutCancellation(cancellation); err != nil {
+			return false, problem{http.StatusBadRequest, err.Error()}
+		}
+		// Keep the run publication marker aligned with the cancellation.
+		if run, ok := s.Catalog.Runs[runID]; ok {
+			run.Cancelled = true
+			if run.CancelledAt.IsZero() {
+				run.CancelledAt = cancellation.At
+			}
+			s.Catalog.Runs[runID] = run
+		}
+		return true, nil
+	}) {
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func (a *API) getCancellations(w http.ResponseWriter, _ *http.Request) {
+	if s, ok := a.read(w); ok {
+		write(w, http.StatusOK, s.Catalog.Cancellations)
+	}
+}
+
+func (a *API) putCancellation(w http.ResponseWriter, r *http.Request) {
+	var cancellation catalog.Cancellation
+	if !decode(w, r, &cancellation) {
+		return
+	}
+	if a.update(w, func(s *ledger.State) (bool, error) {
+		if err := s.Catalog.PutCancellation(cancellation); err != nil {
+			return false, problem{http.StatusBadRequest, err.Error()}
+		}
+		return true, nil
+	}) {
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func (a *API) getReplacements(w http.ResponseWriter, _ *http.Request) {
+	if s, ok := a.read(w); ok {
+		write(w, http.StatusOK, s.Catalog.Replacements)
+	}
+}
+
+func (a *API) putReplacement(w http.ResponseWriter, r *http.Request) {
+	var replacement catalog.Replacement
+	if !decode(w, r, &replacement) {
+		return
+	}
+	if a.update(w, func(s *ledger.State) (bool, error) {
+		if err := s.Catalog.PutReplacement(replacement); err != nil {
 			return false, problem{http.StatusBadRequest, err.Error()}
 		}
 		return true, nil

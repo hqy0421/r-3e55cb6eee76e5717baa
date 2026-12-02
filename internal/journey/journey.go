@@ -25,8 +25,9 @@ type Journey struct {
 }
 
 type Issue struct {
-	TapID string `json:"tap_id"`
-	Code  string `json:"code"`
+	TapID  string `json:"tap_id"`
+	Code   string `json:"code"`
+	Detail string `json:"detail,omitempty"`
 }
 
 type Result struct {
@@ -43,22 +44,22 @@ func Build(rows []events.Assignment) Result {
 	cards := make(map[string]cursor)
 	for _, row := range rows {
 		if row.Issue != "" {
-			result.addIssue(row.Tap.ID, row.Issue)
+			result.addIssue(row.Tap.ID, row.Issue, row.IssueDetail)
 			continue
 		}
 		current, known := cards[row.Tap.Card]
 		if row.Tap.Kind == events.Alight {
 			if !known {
-				result.addIssue(row.Tap.ID, "missing_board")
+				result.addIssue(row.Tap.ID, "missing_board", "")
 				continue
 			}
 			j := &result.Journeys[current.index]
 			leg := &j.Legs[len(j.Legs)-1]
 			switch {
 			case leg.Alight != nil || leg.Board.Tap.RunID != row.Tap.RunID:
-				result.addIssue(row.Tap.ID, "missing_board")
+				result.addIssue(row.Tap.ID, "missing_board", "")
 			case !row.Tap.At.After(leg.Board.Tap.At) || row.Position <= leg.Board.Position:
-				result.addIssue(row.Tap.ID, "invalid_alight_order")
+				result.addIssue(row.Tap.ID, "invalid_alight_order", "")
 			default:
 				leg.Alight = &row
 				leg.Weight = row.Position - leg.Board.Position
@@ -84,18 +85,18 @@ func Build(rows []events.Assignment) Result {
 				continue
 			}
 		}
-		result.addIssue(row.Tap.ID, "unqualified_transfer")
+		result.addIssue(row.Tap.ID, "unqualified_transfer", "")
 	}
 	for _, j := range result.Journeys {
 		for _, leg := range j.Legs {
 			if leg.Alight == nil {
-				result.addIssue(leg.Board.Tap.ID, "missing_alight")
+				result.addIssue(leg.Board.Tap.ID, "missing_alight", "")
 			}
 		}
 	}
 	return result
 }
 
-func (r *Result) addIssue(tap, code string) {
-	r.Issues = append(r.Issues, Issue{TapID: tap, Code: code})
+func (r *Result) addIssue(tap, code, detail string) {
+	r.Issues = append(r.Issues, Issue{TapID: tap, Code: code, Detail: detail})
 }

@@ -1,0 +1,233 @@
+[
+  {
+    "method": "PUT",
+    "path": "/catalog/aliases",
+    "body": {
+      "code": "dock-n",
+      "stop": "north",
+      "from": "2025-01-01T00:00:00+08:00"
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/catalog/aliases",
+    "body": {
+      "code": "dock-x",
+      "stop": "junction",
+      "from": "2025-01-01T00:00:00+08:00"
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/catalog/runs",
+    "body": {
+      "id": "HOLD-OLD",
+      "route": "H1",
+      "carrier": "alder",
+      "vehicle": "BUS-HOLD",
+      "start": "2026-01-20T08:00:00+08:00",
+      "end": "2026-01-20T09:00:00+08:00",
+      "stops": ["north", "junction"]
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/catalog/runs",
+    "body": {
+      "id": "AMB-OLD",
+      "route": "A1",
+      "carrier": "alder",
+      "vehicle": "BUS-AMB",
+      "start": "2026-01-21T08:00:00+08:00",
+      "end": "2026-01-21T09:00:00+08:00",
+      "stops": ["north", "junction"]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/taps",
+    "body": {
+      "id": "hold-board",
+      "card": "hold-card",
+      "run_id": "HOLD-OLD",
+      "vehicle": "BUS-HOLD",
+      "reader": "BUS-HOLD-front",
+      "code": "dock-n",
+      "at": "2026-01-20T08:10:00+08:00",
+      "kind": "board",
+      "paid_cents": 300
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/taps",
+    "body": {
+      "id": "hold-alight",
+      "card": "hold-card",
+      "run_id": "HOLD-OLD",
+      "vehicle": "BUS-HOLD",
+      "reader": "BUS-HOLD-rear",
+      "code": "dock-x",
+      "at": "2026-01-20T08:50:00+08:00",
+      "kind": "alight",
+      "paid_cents": 0
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/taps",
+    "body": {
+      "id": "amb-board",
+      "card": "amb-card",
+      "run_id": "AMB-OLD",
+      "vehicle": "BUS-AMB",
+      "reader": "BUS-AMB-front",
+      "code": "dock-n",
+      "at": "2026-01-21T08:10:00+08:00",
+      "kind": "board",
+      "paid_cents": 200
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/taps",
+    "body": {
+      "id": "amb-alight",
+      "card": "amb-card",
+      "run_id": "AMB-OLD",
+      "vehicle": "BUS-AMB",
+      "reader": "BUS-AMB-rear",
+      "code": "dock-x",
+      "at": "2026-01-21T08:50:00+08:00",
+      "kind": "alight",
+      "paid_cents": 0
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/catalog/runs/HOLD-OLD/cancel"
+  },
+  {
+    "method": "POST",
+    "path": "/catalog/runs/AMB-OLD/cancel"
+  },
+  {
+    "method": "GET",
+    "path": "/taps/hold-board"
+  },
+  {
+    "method": "GET",
+    "path": "/journeys/hold-card"
+  },
+  {
+    "method": "PUT",
+    "path": "/catalog/runs",
+    "body": {
+      "id": "AMB-A",
+      "route": "A1",
+      "carrier": "birch",
+      "vehicle": "BUS-A",
+      "start": "2026-01-21T08:05:00+08:00",
+      "end": "2026-01-21T09:05:00+08:00",
+      "stops": ["north", "junction"]
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/catalog/runs",
+    "body": {
+      "id": "AMB-B",
+      "route": "A1",
+      "carrier": "cedar",
+      "vehicle": "BUS-B",
+      "start": "2026-01-21T08:10:00+08:00",
+      "end": "2026-01-21T09:10:00+08:00",
+      "stops": ["north", "junction"]
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/catalog/replacements",
+    "body": {
+      "id": "RC-A",
+      "old_run_id": "AMB-OLD",
+      "new_run_id": "AMB-A",
+      "vehicle": "BUS-A",
+      "from": "2026-01-21T07:30:00+08:00",
+      "to": "2026-01-21T09:30:00+08:00"
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/catalog/replacements",
+    "body": {
+      "id": "RC-B",
+      "old_run_id": "AMB-OLD",
+      "new_run_id": "AMB-B",
+      "vehicle": "BUS-B",
+      "from": "2026-01-21T07:30:00+08:00",
+      "to": "2026-01-21T09:30:00+08:00"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/taps/amb-board"
+  },
+  {
+    "method": "GET",
+    "path": "/cycles/2026-01/preview"
+  },
+  {
+    "method": "PUT",
+    "path": "/catalog/runs",
+    "body": {
+      "id": "HOLD-NEW",
+      "route": "H1",
+      "carrier": "birch",
+      "vehicle": "BUS-HOLD-NEW",
+      "start": "2026-01-20T08:05:00+08:00",
+      "end": "2026-01-20T09:05:00+08:00",
+      "stops": ["north", "junction"]
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/catalog/replacements",
+    "body": {
+      "id": "RC-H",
+      "old_run_id": "HOLD-OLD",
+      "new_run_id": "HOLD-NEW",
+      "vehicle": "BUS-HOLD-NEW",
+      "from": "2026-01-20T07:30:00+08:00",
+      "to": "2026-01-20T09:30:00+08:00"
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/catalog/replacements",
+    "body": {
+      "id": "RC-B",
+      "old_run_id": "AMB-OLD",
+      "new_run_id": "AMB-A",
+      "vehicle": "BUS-A",
+      "from": "2026-01-21T07:30:00+08:00",
+      "to": "2026-01-21T09:30:00+08:00"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/taps/hold-board"
+  },
+  {
+    "method": "GET",
+    "path": "/taps/amb-board"
+  },
+  {
+    "method": "GET",
+    "path": "/journeys/amb-card"
+  },
+  {
+    "method": "GET",
+    "path": "/cycles/2026-01/preview"
+  }
+]

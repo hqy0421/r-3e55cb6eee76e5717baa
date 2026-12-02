@@ -18,22 +18,31 @@ type Alias struct {
 }
 
 type Run struct {
-	ID      string    `json:"id"`
-	Route   string    `json:"route"`
-	Carrier string    `json:"carrier"`
-	Vehicle string    `json:"vehicle"`
-	Start   time.Time `json:"start"`
-	End     time.Time `json:"end"`
-	Stops   []string  `json:"stops"`
+	ID          string    `json:"id"`
+	Route       string    `json:"route"`
+	Carrier     string    `json:"carrier"`
+	Vehicle     string    `json:"vehicle"`
+	Start       time.Time `json:"start"`
+	End         time.Time `json:"end"`
+	Stops       []string  `json:"stops"`
+	Cancelled   bool      `json:"cancelled,omitempty"`
+	CancelledAt time.Time `json:"cancelled_at,omitempty"`
 }
 
 type Catalog struct {
-	Aliases map[string][]Alias `json:"aliases"`
-	Runs    map[string]Run     `json:"runs"`
+	Aliases       map[string][]Alias      `json:"aliases"`
+	Runs          map[string]Run          `json:"runs"`
+	Cancellations map[string]Cancellation `json:"cancellations"`
+	Replacements  map[string]Replacement  `json:"replacements"`
 }
 
 func New() Catalog {
-	return Catalog{Aliases: make(map[string][]Alias), Runs: make(map[string]Run)}
+	return Catalog{
+		Aliases:       make(map[string][]Alias),
+		Runs:          make(map[string]Run),
+		Cancellations: make(map[string]Cancellation),
+		Replacements:  make(map[string]Replacement),
+	}
 }
 
 func ServiceDay(at time.Time) string {
@@ -82,7 +91,21 @@ func (c *Catalog) PutRun(r Run) error {
 		seen[stop] = true
 	}
 	r.Start, r.End = r.Start.UTC(), r.End.UTC()
+	r.CancelledAt = r.CancelledAt.UTC()
 	r.Stops = slices.Clone(r.Stops)
 	c.Runs[r.ID] = r
+	if r.Cancelled {
+		if c.Cancellations == nil {
+			c.Cancellations = make(map[string]Cancellation)
+		}
+		existing, ok := c.Cancellations[r.ID]
+		switch {
+		case !ok:
+			c.Cancellations[r.ID] = Cancellation{RunID: r.ID, At: r.CancelledAt, Reason: "cancelled in run publication"}
+		case !r.CancelledAt.IsZero():
+			existing.At = r.CancelledAt
+			c.Cancellations[r.ID] = existing
+		}
+	}
 	return nil
 }

@@ -61,6 +61,12 @@ func Open(path, firstCycle string) (*Store, error) {
 		s.state.Catalog.Aliases == nil || s.state.Catalog.Runs == nil || s.state.Taps == nil || s.state.Closed == nil {
 		return nil, errors.New("ledger format, first cycle or required sections do not match")
 	}
+	if s.state.Catalog.Cancellations == nil {
+		s.state.Catalog.Cancellations = make(map[string]catalog.Cancellation)
+	}
+	if s.state.Catalog.Replacements == nil {
+		s.state.Catalog.Replacements = make(map[string]catalog.Replacement)
+	}
 	expected := firstCycle
 	for _, snapshot := range s.state.Closed {
 		if snapshot.Cycle != expected || snapshot.ClosedAt.IsZero() || snapshot.SourceRevision >= s.state.Revision {
